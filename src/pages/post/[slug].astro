@@ -1,0 +1,58 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { render } from 'astro:content';
+import katexStyles from 'katex/dist/katex.min.css?url';
+import Page from '@src/layouts/Page.astro';
+import PostMeta from '@src/components/PostMeta.astro';
+import ArticleTools from '@src/components/ArticleTools.astro';
+import { getPosts, postSlug } from '@src/posts';
+import '@src/styles/article.css';
+
+export async function getStaticPaths() {
+    const posts = await getPosts();
+    const paths = new Map<string, string>();
+    return posts.map(post => {
+        const slug = postSlug(post);
+        if (paths.has(slug)) {
+            throw new Error(`Post URL conflict at /post/${slug}/ for "${paths.get(slug)}" and "${post.id}".`);
+        }
+        paths.set(slug, post.id);
+        return { params: { slug }, props: post };
+    });
+}
+
+type Props = CollectionEntry<'post'>;
+const post = Astro.props;
+const { title, description, draft, lang, pubDate, updatedDate } = post.data;
+const { Content, headings } = await render(post);
+const sections = headings.filter(h => h.depth === 2 || h.depth === 3);
+const hasMath = post.rendered?.html?.includes('class="katex"') ?? post.body?.includes('$');
+---
+<Page lang={lang} title={title} description={description} noindex={draft} published={pubDate} updated={updatedDate}>
+    <Fragment slot="head">
+        {hasMath && <link rel="stylesheet" href={katexStyles} />}
+    </Fragment>
+    <div class="article-column">
+        <header class="article-header">
+            <PostMeta data={post.data} />
+            <h1 class:list={{ latin: !/\p{Script=Han}/u.test(title) }}>{title}</h1>
+        </header>
+        {sections.length > 1 && (
+            <aside>
+                <details class="toc" lang="en">
+                    <summary>On this page</summary>
+                    <nav aria-label="Table of contents">
+                        {sections.map(({ depth, slug, text }) => (
+                            <a lang={lang} class:list={{ subsection: depth === 3 }} href={`#${slug}`}>{text}</a>
+                        ))}
+                    </nav>
+                </details>
+            </aside>
+        )}
+        <article class="prose"><Content /></article>
+        <div class="article-end">
+            <a href="/post/" lang="en">← All posts</a>
+        </div>
+    </div>
+    <ArticleTools />
+</Page>

@@ -1,0 +1,31 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import FormattedDate from './FormattedDate.astro';
+import { topicPath } from '@src/posts';
+
+interface Props {
+    data: CollectionEntry<'post'>['data'];
+    compact?: boolean;
+}
+
+const { data: { category, topic, tags, pubDate, updatedDate, draft }, compact } = Astro.props;
+const subjects = [category, topic].filter(Boolean).join(' · ');
+---
+<div class="meta" lang="en">
+    <FormattedDate date={pubDate} />
+    {compact ? (
+        subjects && <span class="subjects">{subjects}</span>
+    ) : (
+        <>
+            {category && <a class="category" href={topicPath('category', category)}>{category}</a>}
+            {topic && <a class="topic" href={topicPath('topic', topic)}>{topic}</a>}
+            {tags.length > 0 && (
+                <span class="tags">
+                    {tags.map(tag => <a href={topicPath('tag', tag)}>#{tag}</a>)}
+                </span>
+            )}
+            {updatedDate && <span>Updated <FormattedDate date={updatedDate} /></span>}
+        </>
+    )}
+    {draft && <strong>Draft</strong>}
+</div>

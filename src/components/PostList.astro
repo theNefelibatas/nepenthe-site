@@ -1,0 +1,29 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import PostMeta from './PostMeta.astro';
+import { postSlug, topicSlug } from '@src/posts';
+
+interface Props {
+    posts: CollectionEntry<'post'>[];
+    visible: Set<string>;
+}
+
+const { posts, visible } = Astro.props;
+---
+<ul class="post-list">
+    {posts.map(post => (
+        <li hidden={!visible.has(post.id)}
+            data-category={post.data.category && topicSlug(post.data.category)}
+            data-topic={post.data.topic && topicSlug(post.data.topic)}
+            data-tags={post.data.tags.map(topicSlug).join(' ')}>
+            <PostMeta data={post.data} compact />
+            <div class="summary" lang={post.data.lang}>
+                <h3><a href={`/post/${postSlug(post)}/`}>{post.data.title}</a></h3>
+                <p>{post.data.description}</p>
+            </div>
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                <path d="M3 10h13m-6-6 6 6-6 6"/>
+            </svg>
+        </li>
+    ))}
+</ul>

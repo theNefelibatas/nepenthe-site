@@ -1,0 +1,253 @@
+---
+import { topicPath, topicSlug, type TopicKind, type topicsFor } from '@src/posts';
+import Picker from './Picker.astro';
+
+interface Props {
+    groups: Record<TopicKind, ReturnType<typeof topicsFor>>;
+    kind?: TopicKind;
+    label?: string;
+}
+
+const { groups, kind, label } = Astro.props;
+const scope = kind === 'category' || kind === 'topic' ? kind : undefined;
+const available = scope
+    ? groups.tag.filter(tag => tag.posts.some(post => post.data[scope]?.toLowerCase() === label?.toLowerCase()))
+    : groups.tag;
+const topics = groups.topic.map(topic => ({
+    ...topic,
+    hidden: kind === 'category' && !topic.posts.some(post => post.data.category?.toLowerCase() === label?.toLowerCase()),
+}));
+---
+<form class="filters" aria-label="Filter posts" autocomplete="off">
+    <div class="toolbar">
+        <div class="choices" role="radiogroup" aria-label="Category">
+            <label>
+                <input type="radio" name="category" value="" checked={kind !== 'category'} />
+                <span>All</span>
+            </label>
+            {groups.category.map(({ label: category }) => (
+                <label>
+                    <input type="radio" name="category" value={topicSlug(category)}
+                        checked={kind === 'category' && category === label} />
+                    <span>{category}</span>
+                </label>
+            ))}
+        </div>
+        <Picker class="picker" hidden={!available.length}>
+            <summary slot="trigger" aria-label="Filter by tag">
+                <svg width="16" height="16" viewBox="0 0 20 20" stroke="currentColor" fill="none" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M2.5 3.8c0-.7.6-1.3 1.3-1.3h6.3l7 7a1.7 1.7 0 0 1 0 2.4l-5.2 5.2a1.7 1.7 0 0 1-2.4 0l-7-7Z" />
+                    <circle cx="6.6" cy="6.6" r="1.05" />
+                </svg>
+                <span class="filter-text">Filter</span>
+                <span class="selection-count" hidden></span>
+                <svg class="chevron" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                    <path d="m4 6 4 4 4-4" />
+                </svg>
+            </summary>
+            <label class="search">
+                <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+                    <circle cx="8" cy="8" r="5.5" /><path d="m12 12 5 5" />
+                </svg>
+                <input type="search" aria-label="Search tags" placeholder="Search tags" />
+                <small class="available">{available.length}</small>
+            </label>
+            <div class="options">
+                {groups.tag.map(tag => (
+                    <label class="picker-option">
+                        <input type="checkbox" name="tag" value={topicSlug(tag.label)}
+                            checked={kind === 'tag' && tag.label === label} />
+                        <span>{tag.label}</span>
+                        <small>{tag.posts.length}</small>
+                    </label>
+                ))}
+                <p role="status" hidden>No matching tags</p>
+            </div>
+        </Picker>
+    </div>
+    <div class="topics" role="group" aria-label="Topic" hidden={topics.every(topic => topic.hidden)}>
+        {topics.map(topic => (
+            <button type="button" name="topic" value={topicSlug(topic.label)} hidden={topic.hidden}
+                aria-pressed={kind === 'topic' && topic.label === label}>{topic.label}</button>
+        ))}
+    </div>
+    <div class="applied" hidden>
+        <div class="selected"></div>
+        <template>
+            <button class="chip" type="button">
+                <span></span>
+                <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                    <path d="m2 2 8 8m0-8-8 8" />
+                </svg>
+            </button>
+        </template>
+        <div class="match" role="group" aria-label="Tag matching" hidden>
+            <label><input type="radio" name="match" value="all" checked /><span>Match all</span></label>
+            <label><input type="radio" name="match" value="any" /><span>Match any</span></label>
+        </div>
+    </div>
+</form>
+<noscript>
+    <style is:inline>.archive .filters { display: none; }</style>
+    <nav aria-label="Categories, topics and tags">
+        <a href="/post/">All posts</a>
+        {groups.category.map(group => <a href={topicPath('category', group.label)}>{group.label}</a>)}
+        {topics.filter(topic => !topic.hidden).map(topic => <a href={topicPath('topic', topic.label)}>{topic.label}</a>)}
+        {available.length > 0 && (
+            <details>
+                <summary>Tags ({available.length})</summary>
+                <div>{available.map(group => <a href={topicPath('tag', group.label)}>#{group.label}</a>)}</div>
+            </details>
+        )}
+    </nav>
+</noscript>
+
+<script>
+    import { enableFilters } from '@src/postFilters';
+    const archive = document.querySelector<HTMLElement>('[data-archive]');
+    if (archive) enableFilters(archive);
+</script>
+
+<style>
+    .filters, noscript nav { margin-bottom: 32px; font-size: .9rem; }
+    .toolbar, .applied:not([hidden]) {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 18px;
+    }
+    .toolbar { border-bottom: 1px solid var(--line); }
+    .choices, noscript nav, noscript details div { display: flex; gap: 0 26px; }
+    .choices { overflow-x: auto; scrollbar-width: thin; }
+    .choices label { flex: none; }
+    noscript nav, noscript details div { flex-wrap: wrap; }
+    noscript details { width: 100%; }
+    noscript details div { max-height: 14rem; overflow: auto; }
+    label, summary, button { cursor: pointer; }
+    button { font: inherit; color: var(--accent); background: none; border: 0; padding: 0; }
+    .choices label, .match label { position: relative; max-width: 100%; }
+    input[type="radio"] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; margin: 0; }
+    input[type="radio"] + span { display: block; font-weight: 500; }
+    input[type="radio"]:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .choices span { line-height: 48px; color: var(--muted); font-size: .96rem; overflow-wrap: anywhere; }
+    .choices input:checked + span { box-shadow: inset 0 -2px var(--accent); color: var(--accent); }
+    .choices input[type="radio"]:focus-visible + span { outline-offset: -2px; }
+    .choices label:hover span, .match label:hover { color: var(--accent); }
+    .topics:not([hidden]) {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        max-height: 76px;
+        overflow-y: auto;
+        margin-top: 16px;
+    }
+    .topics button {
+        border: 1px solid var(--line);
+        border-radius: 24px;
+        color: var(--text);
+        padding: 0 15px;
+        font-size: .88rem;
+        line-height: 32px;
+        overflow-wrap: anywhere;
+        outline-offset: -3px;
+    }
+    .topics button:hover { background: var(--tint); border-color: var(--accent); }
+    .topics button[aria-pressed="true"] { color: var(--paper); background: var(--accent); border-color: var(--accent); }
+    .topics button[aria-pressed="true"]:focus-visible { outline-color: var(--paper); }
+    .applied { margin-top: 14px; }
+    .picker { min-width: 108px; }
+    .picker summary {
+        justify-content: flex-end;
+        gap: 7px;
+        height: 36px;
+    }
+    .picker:has(.selection-count:not([hidden])) summary { color: var(--accent); }
+    .picker[open] .chevron { transform: rotate(180deg); }
+    small { font-size: .8rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .selection-count { padding: 0 6px; line-height: 19px; font-size: .8rem; border-radius: 5px; background: var(--tint); }
+    .search { display: flex; align-items: center; gap: 10px; padding: 9px 14px; border-bottom: 1px solid var(--line); color: var(--muted); }
+    .search input {
+        width: 100%;
+        min-width: 0;
+        font: inherit;
+        color: var(--ink);
+        background: transparent;
+        border: none;
+        outline: none;
+        padding: 0;
+    }
+    .search input::placeholder { color: var(--muted); }
+    .search:focus-within { border-color: var(--accent); color: var(--accent); }
+    .options { max-height: min(16rem, 36dvh); overflow-y: auto; overscroll-behavior: contain; padding: 6px; }
+    .options label { overflow-wrap: anywhere; }
+    .options input {
+        appearance: none;
+        border: 1px solid color-mix(in srgb, var(--muted) 65%, var(--line));
+        border-radius: 4px;
+        width: 16px;
+        height: 16px;
+        margin: 0;
+        cursor: pointer;
+    }
+    .options input:checked { background: var(--accent); border-color: var(--accent); }
+    .options input:checked::after {
+        content: '';
+        display: block;
+        width: 4px;
+        height: 8px;
+        margin: 1px auto;
+        border: solid var(--paper);
+        border-width: 0 2px 2px 0;
+        transform: rotate(45deg);
+    }
+    .options input:checked + span { color: var(--accent); font-weight: 600; }
+    .options p { padding: 12px; text-align: center; color: var(--muted); }
+    .selected {
+        min-width: 0;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        max-height: 74px;
+        overflow-y: auto;
+    }
+    .chip { display: flex; gap: 8px; align-items: center; border-radius: 6px; background: var(--tint); padding: 0 10px; max-width: 100%; height: 34px; }
+    .chip span { text-overflow: ellipsis; overflow: hidden; white-space: nowrap; }
+    .chip svg { flex: none; opacity: .75; }
+    .chip:hover { color: var(--paper); background: var(--accent); }
+    .chip:focus-visible { outline-offset: -2px; }
+    .chip span::before { content: "#"; margin-right: .14em; }
+    .match:not([hidden]) {
+        display: flex;
+        gap: 2px;
+        padding: 3px;
+        font-size: .83rem;
+        border-radius: 8px;
+        background: var(--tint);
+        color: var(--muted);
+    }
+    .match span { border-radius: 6px; white-space: nowrap; padding: 0 11px; line-height: 28px; }
+    .match input:checked + span {
+        background: var(--paper);
+        color: var(--accent);
+        box-shadow: 0 1px 4px rgb(15 33 29 / 12%);
+    }
+    @media (forced-colors: active) {
+        .options input { appearance: auto; }
+        input[type="radio"]:checked + span { outline: 1px solid Highlight; }
+    }
+    @media (max-width: 700px) {
+        .filters { margin-bottom: 24px; }
+        .choices { column-gap: 18px; }
+        .choices span { line-height: 42px; }
+        .applied:not([hidden]) { flex-wrap: wrap; gap: 10px; }
+        .search input { font-size: 1rem; }
+    }
+    @media (max-width: 520px) {
+        .toolbar { gap: 10px; }
+        .choices { column-gap: 15px; scrollbar-width: none; }
+        .choices span { font-size: .9rem; }
+        .picker { min-width: 40px; }
+        .picker summary { gap: 4px; }
+        .filter-text, .selection-count:not([hidden]) + .chevron { display: none; }
+    }
+</style>

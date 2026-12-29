@@ -1,0 +1,70 @@
+---
+import ImagePreview from './ImagePreview.astro';
+---
+<ImagePreview />
+
+<template id="code-copy">
+    <button type="button">
+        <svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor"
+            stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <g class="pages">
+                <rect x="7" y="7" width="10.5" height="10.5" rx="2" />
+                <path d="M4 13a1.5 1.5 0 0 1-1.5-1.5V4.4a2 2 0 0 1 2-2h7A1.5 1.5 0 0 1 13 4" />
+            </g>
+            <path class="success" d="m3 10 4.5 4.5 9-10" />
+            <path class="failure" d="m5 5 10 10M15 5 5 15" />
+        </svg>
+        <span aria-live="polite">Copy</span>
+    </button>
+</template>
+
+<script>
+    // Keep the article readable without JavaScript. Only add controls that work.
+    const toc = document.querySelector<HTMLDetailsElement>('.toc');
+    if (toc) {
+        const wide = window.matchMedia('(min-width: 1320px)');
+        const place = () => { toc.open = wide.matches; };
+        place();
+        wide.addEventListener('change', place);
+
+        const links = Array.from(toc.querySelectorAll('a'));
+        const sections = links.map(link => document.getElementById(decodeURIComponent(link.hash.slice(1))));
+        let active: HTMLAnchorElement | undefined;
+        const update = () => {
+            const index = sections.findLastIndex(section => section && section.getBoundingClientRect().top <= 90);
+            const next = links[Math.max(index, 0)];
+            if (!next) return;
+            if (active === next) return;
+            active?.removeAttribute('aria-current');
+            next.setAttribute('aria-current', 'location');
+            active = next;
+        };
+        update();
+        window.addEventListener('scroll', update, { passive: true });
+    }
+
+    const copyTemplate = document.querySelector<HTMLTemplateElement>('#code-copy')!.content.querySelector('button')!;
+    for (const bar of document.querySelectorAll('.prose .code-bar')) {
+        const code = bar.nextElementSibling?.querySelector('code');
+        if (!code || !navigator.clipboard) continue;
+        const copy = copyTemplate.cloneNode(true) as HTMLButtonElement;
+        const label = copy.querySelector('span')!;
+        let reset: number;
+        copy.addEventListener('click', async () => {
+            try {
+                await navigator.clipboard.writeText(code.textContent ?? '');
+                copy.dataset.state = 'success';
+                label.textContent = 'Copied';
+            } catch {
+                copy.dataset.state = 'failure';
+                label.textContent = 'Failed';
+            }
+            window.clearTimeout(reset);
+            reset = window.setTimeout(() => {
+                delete copy.dataset.state;
+                label.textContent = 'Copy';
+            }, 1600);
+        });
+        bar.append(copy);
+    }
+</script>

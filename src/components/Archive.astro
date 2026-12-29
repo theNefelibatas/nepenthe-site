@@ -1,0 +1,65 @@
+---
+import Page from '@src/layouts/Page.astro';
+import PostFilters from '@src/components/PostFilters.astro';
+import PostList from './PostList.astro';
+import { getPosts, topicsFor, type TopicKind } from '@src/posts';
+
+interface Props { kind?: TopicKind; label?: string }
+const { kind, label } = Astro.props;
+const all = await getPosts();
+const groups = {
+    category: topicsFor(all, 'category'),
+    topic: topicsFor(all, 'topic'),
+    tag: topicsFor(all, 'tag'),
+};
+const selected = kind && groups[kind].find(group => group.label === label);
+const visible = new Set((selected ? selected.posts : all).map(post => post.id));
+const years = Map.groupBy(all, post => post.data.pubDate.getUTCFullYear());
+---
+<Page title={label ? `${label} · Posts` : 'Posts'}>
+    <div class="column archive" data-archive>
+        <div class="list-title">
+            <h1>Posts</h1>
+            <button type="button" data-clear disabled={!kind}>Reset</button>
+            <output aria-live="polite">{visible.size} {visible.size === 1 ? 'post' : 'posts'}</output>
+        </div>
+        <PostFilters groups={groups} {...Astro.props} />
+        {Array.from(years, ([year, posts]) => (
+            <section class="year" hidden={!posts.some(post => visible.has(post.id))}>
+                <div class="section-heading"><h2>{year}</h2></div>
+                <PostList posts={posts} visible={visible} />
+            </section>
+        ))}
+        <div class="empty" hidden={visible.size > 0}>
+            {all.length ? (
+                <>
+                    <p>No posts match these filters.</p>
+                    <button type="button" data-clear>Clear filters</button>
+                </>
+            ) : <p>No posts yet.</p>}
+        </div>
+    </div>
+</Page>
+
+<style>
+    .list-title { display: flex; align-items: baseline; gap: 20px; padding-block-end: 26px; }
+    .list-title button { margin-left: auto; }
+    button:disabled { visibility: hidden; }
+    output { font-size: .9rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .empty { padding-block: 44px; text-align: center; }
+    .empty button { margin-top: 10px; }
+    button {
+        font: inherit;
+        font-size: .93rem;
+        color: var(--accent);
+        background: none;
+        border: 0;
+        padding: 0;
+        cursor: pointer;
+    }
+    button:hover { text-decoration: underline; text-underline-offset: 4px; }
+    @media (scripting: none) { button { visibility: hidden; } }
+    @media (max-width: 700px) {
+        .list-title { padding-bottom: 22px; }
+    }
+</style>

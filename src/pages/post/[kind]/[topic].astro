@@ -1,0 +1,15 @@
+---
+import Archive from '@src/components/Archive.astro';
+import { getPosts, topicKinds, topicSlug, topicsFor, type TopicKind } from '@src/posts';
+
+export async function getStaticPaths() {
+    const posts = await getPosts();
+    return topicKinds.flatMap(kind => topicsFor(posts, kind).map(({ label }) => ({
+        params: { kind, topic: topicSlug(label) },
+        props: { kind, label },
+    })));
+}
+
+interface Props { kind: TopicKind; label: string }
+---
+<Archive {...Astro.props} />
