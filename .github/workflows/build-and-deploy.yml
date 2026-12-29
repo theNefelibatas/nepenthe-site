@@ -5,33 +5,44 @@ on:
     branches: ["main"]
     paths:
       - "Dockerfile"
+      - ".dockerignore"
+      - "nginx-static.conf"
       - "content/**"
       - "src/**"
       - "public/**"
       - "package.json"
       - "package-lock.json"
-      - "pnpm-lock.yaml"
+      - "tsconfig.json"
       - "astro.config.*"
       - ".github/workflows/build-and-deploy.yml"
-
-permissions:
-  contents: read
-  packages: write
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    env:
+      DOCKER_BUILD_RECORD_UPLOAD: "false"
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-
-      - name: Set up QEMU
-        uses: docker/setup-qemu-action@v3
+        with:
+          persist-credentials: false
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
+
+      # The same builder reuses these layers below. Never export COPY . . to GHA.
+      - name: Cache dependencies
+        uses: docker/build-push-action@v6
         with:
+          context: .
           platforms: linux/amd64
+          target: deps
+          outputs: type=cacheonly
+          cache-from: type=gha,scope=nepenthe-deps
+          cache-to: type=gha,scope=nepenthe-deps,mode=max
 
       - name: Lowercase owner for GHCR
         run: echo "OWNER_LC=${GITHUB_REPOSITORY_OWNER,,}" >> $GITHUB_ENV
@@ -47,6 +58,8 @@ jobs:
         uses: docker/build-push-action@v6
         with:
           context: .
+          platforms: linux/amd64
+          cache-from: type=gha,scope=nepenthe-deps
           push: true
           tags: |
             ghcr.io/${{ env.OWNER_LC }}/nepenthe-site:main
@@ -54,15 +67,29 @@ jobs:
   deploy:
     needs: build
     runs-on: ubuntu-latest
+    permissions: {}
     steps:
       - name: SSH and deploy
+        env:
+          SSH_KEY: ${{ secrets.SSH_KEY }}
+          # Verified OpenSSH known_hosts entry for SSH_HOST (use [host]:port for nonstandard ports).
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SCRIPT_PATH: ${{ secrets.SCRIPT_PATH }}
         run: |
-          set -eux
+          set -euo pipefail
+          umask 077
+          key="$RUNNER_TEMP/deploy_key"
+          hosts="$RUNNER_TEMP/known_hosts"
+          trap 'rm -f "$key" "$hosts"' EXIT
+          printf '%s\n' "${SSH_KEY:?}" > "$key"
+          printf '%s\n' "${SSH_KNOWN_HOSTS:?}" > "$hosts"
+          unset SSH_KEY SSH_KNOWN_HOSTS
 
-          mkdir -p ~/.ssh
-          echo "${{ secrets.SSH_KEY }}" > ~/.ssh/id_rsa
-          chmod 600 ~/.ssh/id_rsa
-
-          ssh -o StrictHostKeyChecking=no -p ${{ secrets.SSH_PORT }} \
-            ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} \
-           " ${{ secrets.SCRIPT_PATH }}"
+          ssh -i "$key" -p "${SSH_PORT:?}" -l "${SSH_USER:?}" \
+            -o BatchMode=yes -o IdentitiesOnly=yes \
+            -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$hosts" \
+            -o GlobalKnownHostsFile=/dev/null \
+            -- "${SSH_HOST:?}" "${SCRIPT_PATH:?}"

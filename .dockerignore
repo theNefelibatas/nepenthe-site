@@ -4,6 +4,12 @@ dist
 .vscode
 .git
 .gitignore
+**/.env
+**/.env.*
+**/.npmrc
 .clinerules
 .DS_Store
 README.md
+AGENTS.md
+content/post/preview/
+content/assets/post/preview/
