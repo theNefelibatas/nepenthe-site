@@ -1,2 +1,2 @@
-export const SITE_TITLE = 'Nepenthe\'s Site';
-export const SITE_DESCRIPTION = 'Welcome to my website!';
+export const SITE_TITLE = 'Nepenthe';
+export const SITE_DESCRIPTION = 'Nepenthe — Posts & Experiments';

@@ -1,15 +1,7 @@
 ---
-const today = new Date();
+import { SITE_TITLE } from '@src/consts';
 ---
-
-<footer>
-    &copy; {today.getFullYear()} Nepenthe. All rights reserved.
+<footer class="site-footer column" lang="en">
+    <span>© {new Date().getFullYear()} {SITE_TITLE}</span>
+    {Astro.url.pathname !== '/' && <a href="#top">Back to top <span aria-hidden="true">↑</span></a>}
 </footer>
-<style>
-    footer {
-        padding: 2em 1em 6em 1em; /* top | right | bottom | left */
-        color: rgb(var(--gray));
-        background: linear-gradient(var(--gray-gradient));
-        text-align: center;
-    }
-</style>

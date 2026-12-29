@@ -1,22 +1,25 @@
 ---
-import BaseHead from "@src/components/BaseHead.astro"
-import Header from "@src/components/Header.astro"
-import Footer from "@src/components/Footer.astro"
-import { SITE_DESCRIPTION, SITE_TITLE } from "@src/consts"
+import Page from '@src/layouts/Page.astro';
+import { SITE_TITLE } from '@src/consts';
 ---
+<Page>
+    <section class="column list-title intro">
+        <h1>Hi, I’m <em>{SITE_TITLE}.</em></h1>
+        <a href="/post/">Browse posts <span aria-hidden="true">⟶</span></a>
+    </section>
+</Page>
 
-<!doctype html>
-<html lang="zh-CN">
-	<head>
-		<BaseHead title={SITE_TITLE} description={SITE_DESCRIPTION}/>
-	</head>
-	<body>
-        <Header/>
-		<main>
-			<h1>🧑‍🚀</h1>
-			<h1>Hello!</h1>
-			<h2>This is Nepenthe.</h2>
-		</main>
-        <Footer/>
-	</body>
-</html>
+<style>
+    :global(main):has(.intro) { display: grid; align-items: center; }
+    em { color: var(--accent); }
+    a {
+        display: inline-flex;
+        align-items: center;
+        gap: 12px;
+        margin-top: 30px;
+        min-height: 44px;
+        color: var(--accent);
+    }
+    a:hover { text-decoration: underline; text-underline-offset: 5px; }
+    a span { font-size: 1.25rem; }
+</style>

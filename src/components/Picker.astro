@@ -1,0 +1,66 @@
+---
+interface Props {
+    class: string;
+    hidden?: boolean;
+}
+---
+<details data-picker {...Astro.props}>
+    <slot name="trigger" />
+    <div class="menu"><slot /></div>
+</details>
+
+<script>
+    for (const picker of document.querySelectorAll<HTMLDetailsElement>('details[data-picker]')) {
+        function dismiss(event: Event) {
+            if (picker.open && !picker.contains(event.target as Node)) picker.open = false;
+        }
+        document.addEventListener('pointerdown', dismiss);
+        document.addEventListener('focusin', dismiss);
+        picker.addEventListener('keydown', event => {
+            if (event.key !== 'Escape' || !picker.open) return;
+            event.preventDefault();
+            picker.open = false;
+            picker.querySelector('summary')!.focus();
+        });
+    }
+</script>
+
+<style>
+    details { position: relative; flex: none; }
+    details > :global(summary) {
+        display: flex;
+        align-items: center;
+        color: var(--muted);
+        list-style: none;
+        cursor: pointer;
+    }
+    details > :global(summary::-webkit-details-marker) { display: none; }
+    details[open] > :global(summary), details > :global(summary:hover) { color: var(--accent); }
+    .menu {
+        position: absolute;
+        z-index: 3;
+        top: calc(100% + 8px);
+        right: 0;
+        width: min(var(--menu-width, 300px), 100vw - 2 * var(--gutter));
+        font-size: .9rem;
+        line-height: 1.35;
+        color: var(--text);
+        background: var(--paper);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        box-shadow: 0 8px 28px rgb(15 33 29 / 12%), 0 2px 5px rgb(15 33 29 / 4%);
+    }
+    .menu :global(.picker-option:not([hidden])) {
+        display: grid;
+        grid-template-columns: auto 1fr auto;
+        align-items: center;
+        gap: 11px;
+        padding: 6px 10px;
+        border-radius: 5px;
+        cursor: pointer;
+    }
+    .menu :global(.picker-option:hover), .menu :global(.picker-option:focus-within) { background: var(--tint); }
+    @media (max-width: 700px) {
+        .menu :global(.picker-option:not([hidden])) { padding-block: 8px; }
+    }
+</style>

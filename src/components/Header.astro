@@ -1,42 +1,78 @@
 ---
-import { SITE_TITLE } from "@src/consts"
-import HeaderLink from "@src/components/HeaderLink.astro"
----
+import { SITE_TITLE } from '@src/consts';
+import Picker from './Picker.astro';
 
-<header>
-    <nav>
-        <h3><a href="/">{SITE_TITLE}</a></h3>
-        <div>
-            <HeaderLink href="/">Home</HeaderLink>
-            <HeaderLink href="/post">Post</HeaderLink>
-        </div>
+const { pathname } = Astro.url;
+const themes = [
+    { mode: 'system', label: 'System', path: 'M5 4h14a2 2 0 0 1 2 2v10H3V6a2 2 0 0 1 2-2Zm7 12v4m-4 0h8' },
+    { mode: 'light', label: 'Light', path: 'M16.6 12a4.6 4.6 0 1 1-9.2 0 4.6 4.6 0 1 1 9.2 0ZM12 1.5v2m0 17v2M1.5 12h2m17 0h2M4.6 4.6 6 6m12 12 1.4 1.4m0-14.8L18 6M6 18l-1.4 1.4' },
+    { mode: 'dark', label: 'Dark', path: 'M21 14A9.4 9.4 0 0 1 10 3a9.1 9.1 0 1 0 11 11Z' },
+];
+---
+<header class="site-header column" lang="en">
+    <a class="brand" href="/">{SITE_TITLE}</a>
+    <nav aria-label="Main navigation">
+        <a href="/" aria-current={pathname === '/' ? 'page' : undefined}>Home</a>
+        <a href="/post/" aria-current={pathname === '/post/' ? 'page' : pathname.startsWith('/post/') ? 'location' : undefined}>Posts</a>
+        <Picker class="appearance">
+            <summary slot="trigger" aria-label="Change color theme">
+                <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24">
+                    {themes.map(({ mode, path }) => mode !== 'system' && <path class={mode} d={path} />)}
+                </svg>
+            </summary>
+            <div class="themes" role="group" aria-label="Color theme">
+                {themes.map(({ mode, label, path }) => (
+                    <button type="button" class="picker-option" value={mode}>
+                        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24"><path d={path} /></svg>
+                        {label}
+                        <svg class="check" aria-hidden="true" width="15" height="15" viewBox="0 0 16 16">
+                            <path d="m3 8 3 3 7-7" />
+                        </svg>
+                    </button>
+                ))}
+            </div>
+        </Picker>
     </nav>
 </header>
-<style>
-    header {
-        padding: 0em 1em;
-        position: sticky;
-        top: 0;
-        z-index: 1000;
-        background: white;
-        box-shadow: 0px 2px 8px rgba(var(--black), 5%); /* x 偏移量 | y 偏移量 | 阴影模糊半径 | 阴影颜色 */
-    }
-    nav {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-    }
-    nav a {
-        padding: 1em 0.5em;
-        color: var(--black);
-        border-bottom: 4px solid transparent;
-        text-decoration: none;
-    }
-    nav a.active {
-        border-bottom-color: var(--accent);
-        text-decoration: none;
-    }
-    @media (max-width: 720px) {
 
+<script>
+    const root = document.documentElement;
+    const picker = document.querySelector<HTMLDetailsElement>('.appearance')!;
+    const choices = picker.querySelectorAll('button');
+    function markTheme() {
+        const mode = root.dataset.theme ?? 'system';
+        for (const button of choices) button.setAttribute('aria-pressed', String(button.value === mode));
     }
+    markTheme();
+    for (const button of choices) {
+        button.addEventListener('click', () => {
+            if (button.value === 'system') delete root.dataset.theme;
+            else root.dataset.theme = button.value;
+            try {
+                if (root.dataset.theme) localStorage.setItem('theme', root.dataset.theme);
+                else localStorage.removeItem('theme');
+            } catch {}
+            markTheme();
+            picker.open = false;
+            picker.querySelector('summary')!.focus({ preventScroll: true });
+        });
+    }
+</script>
+
+<style>
+    .appearance { --menu-width: 156px; margin-inline-start: -8px; }
+    summary { width: 34px; height: 100%; justify-content: center; border-radius: 6px; }
+    summary:hover, .appearance[open] summary { background: var(--tint); }
+    svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .dark, :global(html[data-theme="dark"]) .light { display: none; }
+    :global(html[data-theme="dark"]) .dark { display: inline; }
+    @media (prefers-color-scheme: dark) {
+        :global(html:not([data-theme])) .light { display: none; }
+        :global(html:not([data-theme])) .dark { display: inline; }
+    }
+    .themes { padding: 6px; }
+    button { color: inherit; font: inherit; width: 100%; border: none; background: none; text-align: left; }
+    button[aria-pressed="true"] { color: var(--accent); font-weight: 600; background: var(--tint); }
+    button[aria-pressed="false"] .check { visibility: hidden; }
+    @media (scripting: none) { .appearance { display: none; } }
 </style>
