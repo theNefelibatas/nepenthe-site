@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 252" width="720" height="252" fill="none">
+  <title>8 个单位根经过两次平方，依次得到 4 个和 2 个不同的点</title>
+  <style>
+    .paper { fill: #edf3ef }
+    .label { fill: #193c34 }
+    .axis { stroke: #778f85 }
+    .ring { stroke: #53776d }
+    .root, .square { color: #176953 }
+    .highlight { color: #bf5026 }
+    @media (prefers-color-scheme: dark) {
+      .paper { fill: #28332f }
+      .label { fill: #eaf6ef }
+      .axis { stroke: #698377 }
+      .ring { stroke: #a2baae }
+      .root, .square { color: #8ad7bf }
+      .highlight { color: #ff9b69 }
+    }
+  </style>
+  <defs>
+    <g id="axes">
+      <path class="axis" d="M-94 0H94m-5-4 5 4-5 4M0 94V-94m-4 5 4-5 4 5" stroke-width="1.5"/>
+      <circle class="ring" r="70" stroke-width="1.5"/>
+      <circle cx="70" r="5" fill="currentColor"/>
+      <circle cx="-70" r="5" fill="currentColor"/>
+    </g>
+    <g id="opposite" class="highlight">
+      <path d="M-70 0H70" stroke="currentColor" stroke-width="2" stroke-dasharray="5 4"/>
+      <circle cx="70" r="7" fill="currentColor"/>
+      <circle cx="-70" r="7" fill="currentColor"/>
+    </g>
+    <g id="square" class="square">
+      <path d="M-25 0h50m-7-6 7 6-7 6" stroke="currentColor" stroke-width="2"/>
+      <text y="-14" font-family="Georgia, serif" font-size="23" text-anchor="middle" fill="currentColor">z²</text>
+    </g>
+  </defs>
+  <rect class="paper" width="720" height="252"/>
+  <g class="root" transform="translate(110 110)">
+    <use href="#axes"/>
+    <path d="M0-70 49.5-49.5 70 0 49.5 49.5 0 70-49.5 49.5-70 0-49.5-49.5Z" stroke="currentColor" stroke-width="1.25" opacity=".65"/>
+    <g fill="currentColor">
+      <circle cy="70" r="5"/><circle cy="-70" r="5"/>
+      <circle cx="49.5" cy="49.5" r="5"/><circle cx="-49.5" cy="-49.5" r="5"/>
+    </g>
+    <use href="#opposite" transform="rotate(-45)"/>
+  </g>
+  <use href="#square" x="235" y="110"/>
+  <g class="root" transform="translate(360 110)">
+    <use href="#axes"/>
+    <path d="M0-70 70 0 0 70-70 0Z" stroke="currentColor" stroke-width="1.25" opacity=".65"/>
+    <circle class="highlight" cy="-70" r="7" fill="currentColor"/>
+    <circle cy="70" r="5" fill="currentColor"/>
+  </g>
+  <use href="#square" x="485" y="110"/>
+  <g class="root" transform="translate(610 110)">
+    <use href="#axes"/>
+    <circle class="highlight" cx="-70" r="7" fill="currentColor"/>
+  </g>
+  <g class="label" font-family="Georgia, serif" font-size="21" text-anchor="middle">
+    <text x="110" y="231">z⁸ = 1</text>
+    <text x="360" y="231">z⁴ = 1</text>
+    <text x="610" y="231">z² = 1</text>
+  </g>
+</svg>
