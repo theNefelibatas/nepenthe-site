@@ -1,0 +1,5 @@
+{
+    "markdown.copyFiles.destination": {
+        "/content/post/*/*.{md,mdx}": "/content/assets/${documentRelativeDirName/^content\\/(.+)/$1/}/${documentBaseName}/"
+    }
+}
